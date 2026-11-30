@@ -194,7 +194,7 @@ function renderHome() {
 }
 
 /* Seções da tela inicial: início (oração e aula inaugural), matérias, provas previstas e provas finais. */
-const DISC = { lt1: "legislacao-transito-1", lt2: "legislacao-transito-2", lt5: "legislacao-transito-5", et: "engenharia-trafego", pp: "produtos-perigosos" };
+const DISC = { lt1: "legislacao-transito-1", lt2: "legislacao-transito-2", lt3: "legislacao-transito-3", lt4: "legislacao-transito-4", lt5: "legislacao-transito-5", et: "engenharia-trafego", pp: "produtos-perigosos", sin: "sinistro-de-transito" };
 const ORDEM_INICIO = ["oracao", "aula-inaugural"];
 function grupoDe(m) {
   if (ORDEM_INICIO.includes(m.id)) return "inicio";
