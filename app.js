@@ -49,6 +49,15 @@ async function connect() {
     const r = await window.CPOR_AUTH.api("progresso_ler", {});
     if (!r || !r.ok) return setSync("local");
     const remote = r.progresso || {};
+    if (r.reset && ls.get("cpor-reset") !== r.reset) {
+      Object.keys(PROG).forEach((k) => delete PROG[k]);
+      Object.assign(PROG, remote);
+      ls.set("cpor-reset", r.reset);
+      ls.set("cpor-prog", JSON.stringify(PROG));
+      setSync("db");
+      route();
+      return;
+    }
     const localOnly = Object.keys(PROG).filter((k) => !remote[k]);
     Object.assign(PROG, remote);
     setSync("db");
