@@ -5,8 +5,8 @@
 <title>Central de Estudos CPOR</title>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=4">
-<link rel="manifest" href="manifest.webmanifest?v=4">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=5">
+<link rel="manifest" href="manifest.webmanifest?v=5">
 <meta name="apple-mobile-web-app-title" content="CPOR">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -448,7 +448,7 @@ function telaCadastro(msg, tipo) {
   });
 }
 async function decifra(chaveB64) {
-  const buf = await fetch("content.bin?v=4").then((r) => { if (!r.ok) throw new Error("conteúdo"); return r.arrayBuffer(); });
+  const buf = await fetch("content.bin?v=5").then((r) => { if (!r.ok) throw new Error("conteúdo"); return r.arrayBuffer(); });
   const key = await crypto.subtle.importKey("raw", Uint8Array.from(atob(chaveB64), (c) => c.charCodeAt(0)), "AES-GCM", false, ["decrypt"]);
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(buf, 0, 12) }, key, new Uint8Array(buf, 12));
   const txt = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
@@ -461,7 +461,7 @@ async function abrir(r) {
   bar.hidden = false; document.getElementById("sync").hidden = false;
   bar.innerHTML = `<span>Olá, <b>${esc(String(r.nome).split(" ")[0])}</b></span>${r.admin ? `<a href="admin.html">Painel do administrador</a>` : ""}<button type="button" id="b-sair">Sair</button>`;
   document.getElementById("b-sair").addEventListener("click", async () => { try { await api("sair"); } catch (x) {} LS.del("cpor-token"); location.reload(); });
-  const sc = document.createElement("script"); sc.src = "app.js?v=4"; document.body.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "app.js?v=5"; document.body.appendChild(sc);
   const sinal = () => { if (document.visibilityState === "visible") api("sinal").then((j) => { if (j && j.sair) location.reload(); }).catch(() => {}); };
   setInterval(sinal, 60000);
   document.addEventListener("visibilitychange", sinal);
