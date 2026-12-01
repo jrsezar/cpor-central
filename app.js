@@ -269,7 +269,7 @@ function renderFormulario(m, body, f) {
     <div class="card fm-q" id="fm-ident"><div class="fm-n">Identificação <span class="ob">*</span></div>
       <div class="fm-id"><select id="fm-gh" aria-label="Grau hierárquico"><option value="">GH</option>${GH_LISTA.map((x) => `<option${x === pf.gh ? " selected" : ""}>${x}</option>`).join("")}</select><input id="fm-nome" placeholder="Nome de guerra" maxlength="30" value="${esc(pf.nome || "")}"></div>
       <span class="fm-erro">Informe o GH e o nome de guerra.</span></div>
-    ${f.qs.map((q, i) => { const o = fmOpcoes(q, f.id === "f10"); return `<div class="card fm-q" data-i="${i}">
+    ${f.qs.map((q, i) => { const o = fmOpcoes(q, f.id === "f10" || !!f.fixo); return `<div class="card fm-q" data-i="${i}">
       <div class="fm-n"><span class="fm-pts">1 ponto</span>${i + 1}. ${hl(q.p.replace(/^(PROVA FINAL|PROVA|ESTILO PROVA) · /, ""))} <span class="ob">*</span></div>
       ${qimg(q)}
       ${o.op.map((x, j) => `<label class="fm-op"><input type="radio" name="fm${i}" value="${j}"><span><b>${L[j]})</b> ${esc(x)}</span></label>`).join("")}
@@ -285,7 +285,7 @@ function renderFormulario(m, body, f) {
     EM_PROVA = false;
     if (!pf.nome || pf.nome !== nome || pf.gh !== gh) { pf.nome = nome; pf.gh = gh; save("_perfil"); }
     let ac = 0;
-    f.qs.forEach((q, i) => { const o = fmOpcoes(q, f.id === "f10"); const certa = resp[i] === o.r; if (certa) ac++; registra(m, q, resp[i], o.r, false); });
+    f.qs.forEach((q, i) => { const o = fmOpcoes(q, f.id === "f10" || !!f.fixo); const certa = resp[i] === o.r; if (certa) ac++; registra(m, q, resp[i], o.r, false); });
     const nota = Math.round((ac / f.qs.length) * 100) / 10;
     p.forms = p.forms || {}; const s = p.forms[f.id] || {}; s.last = nota; s.best = Math.max(nota, s.best || 0); s.n = (s.n || 0) + 1; s.date = today(); p.forms[f.id] = s;
     save(m.id);
@@ -295,7 +295,7 @@ function renderFormulario(m, body, f) {
       <div class="fm-nota">${ac}/${f.qs.length}</div>
       <p class="intro" style="margin:0">Nota ${nota1(nota)}. ${frase}${s.best > nota ? ` Sua melhor nota aqui é ${nota1(s.best)}.` : ""}</p>
       <div class="row"><button class="btn primary" id="fm-again">${f.sorteio ? "Nova prova (outras questões)" : "Refazer"}</button><button class="btn" id="fm-menu">Voltar</button>${botaoMissao()}</div></div>
-      ${f.qs.map((q, i) => { const o = fmOpcoes(q, f.id === "f10"), k = resp[i], ok = k === o.r; return `<div class="card fm-q"><div class="fm-n"><span class="fm-pts">${ok ? 1 : 0}/1</span>${i + 1}. ${hl(q.p.replace(/^(PROVA FINAL|PROVA|ESTILO PROVA) · /, ""))}</div>${qimg(q)}
+      ${f.qs.map((q, i) => { const o = fmOpcoes(q, f.id === "f10" || !!f.fixo), k = resp[i], ok = k === o.r; return `<div class="card fm-q"><div class="fm-n"><span class="fm-pts">${ok ? 1 : 0}/1</span>${i + 1}. ${hl(q.p.replace(/^(PROVA FINAL|PROVA|ESTILO PROVA) · /, ""))}</div>${qimg(q)}
         ${o.op.map((x, j) => `<div class="fm-op ${j === o.r ? "c" : j === k ? "w" : ""}"><span><b>${L[j]})</b> ${esc(x)}${j === o.r ? " ✓" : j === k ? " ✗" : ""}</span></div>`).join("")}
         <div class="fm-fb"><b>${ok ? "Certo!" : "Resposta correta: " + L[o.r] + ")"}</b> ${esc(q.exp || "")}${q.oc && q.tipo !== "vf" && !ok && k != null && q.oc[o.ord[k]] ? `<br><b>Sobre a sua (${L[k]}):</b> ${esc(q.oc[o.ord[k]])}` : ""}${q.fix && q.tipo === "vf" && !q.r ? `<br><b>Correção:</b> ${esc(q.fix)}` : ""}${q.ref ? `<br><span class="muted">Fonte: ${esc(q.ref)}</span>` : ""}</div></div>`; }).join("")}`;
     window.scrollTo(0, 0);
