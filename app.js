@@ -187,6 +187,19 @@ function renderHome() {
     lista.forEach((m) => box.querySelector(".subjects").appendChild(cardMateria(m, tipo)));
     host.appendChild(box); return box;
   };
+  G.premonicao.forEach((m) => {
+    const box = document.createElement("section"); box.className = "secao";
+    const links = (m.resumo || []).flatMap((s) => s.links || []).filter((l) => /^https:\/\//.test(l.url));
+    const p = P(m.id), fm = (p.forms || {}), nq = (m.formularios && m.formularios[0] ? m.formularios[0].ids.length : 10);
+    box.innerHTML = `<div class="spread secao-h"><h2>Premonição</h2><span class="muted">provável prova</span></div>
+      <div class="card premo"><span class="tag">${esc(m.nome)}</span><h3>A provável prova, com correção comentada</h3>
+      <p class="intro">${nq} questões na ordem e com as letras da folha. Na correção aparece o slide do instrutor com a regra. Depois, faça o Treino focado com as questões parecidas.</p>
+      <div class="row"><button class="btn primary" id="premo-aqui-${esc(m.id)}">Fazer a prova aqui</button>${links.map((l) => `<a class="btn primary" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Fazer no Google Forms ↗</a>`).join("")}</div>
+      <div class="row"><button class="btn small" id="premo-ver-${esc(m.id)}">Treino focado, simulados e resumo</button></div></div>`;
+    host.appendChild(box);
+    box.querySelector("#premo-aqui-" + m.id).addEventListener("click", () => { VIEW = { mid: m.id, tab: "prova", form: 0 }; go("m-" + m.id); });
+    box.querySelector("#premo-ver-" + m.id).addEventListener("click", () => go("m-" + m.id));
+  });
   secao("Início do curso", "oração e aula inaugural", G.inicio, "inicio");
   secao("Matérias", `${G.materia.length} ${G.materia.length === 1 ? "disciplina" : "disciplinas"}`, G.materia, "materia");
   secao("Provas previstas", "1 prova por disciplina", G.prevista, "prevista");
@@ -206,15 +219,16 @@ function renderHome() {
 const DISC = { lt1: "legislacao-transito-1", lt2: "legislacao-transito-2", lt3: "legislacao-transito-3", lt4: "legislacao-transito-4", lt5: "legislacao-transito-5", et: "engenharia-trafego", pp: "produtos-perigosos", sin: "sinistro-de-transito" };
 const ORDEM_INICIO = ["oracao", "aula-inaugural"];
 function grupoDe(m) {
+  if (m.id.startsWith("premonicao-")) return "premonicao";
   if (ORDEM_INICIO.includes(m.id)) return "inicio";
   if (m.id.startsWith("prova-prevista-")) return "prevista";
   if (m.id.startsWith("prova-final-")) return "final";
   return "materia";
 }
-function discDe(m) { const k = m.id.replace(/^prova-(prevista|final)-/, ""); return DISC[k] || m.id; }
+function discDe(m) { const k = m.id.replace(/^prova-(prevista|final)-|^premonicao-/, ""); return DISC[k] || m.id; }
 function discNome(m) { const d = DATA.materias.find((x) => x.id === discDe(m)); return d ? d.nome : m.nome; }
 function grupos() {
-  const G = { inicio: [], materia: [], prevista: [], final: [] };
+  const G = { premonicao: [], inicio: [], materia: [], prevista: [], final: [] };
   DATA.materias.forEach((m) => G[grupoDe(m)].push(m));
   G.inicio.sort((a, b) => ORDEM_INICIO.indexOf(a.id) - ORDEM_INICIO.indexOf(b.id));
   const ordem = G.materia.map((m) => m.id);
@@ -297,7 +311,7 @@ function renderFormulario(m, body, f) {
       <div class="row"><button class="btn primary" id="fm-again">${f.sorteio ? "Nova prova (outras questões)" : "Refazer"}</button><button class="btn" id="fm-menu">Voltar</button>${botaoMissao()}</div></div>
       ${f.qs.map((q, i) => { const o = fmOpcoes(q, f.id === "f10" || !!f.fixo), k = resp[i], ok = k === o.r; return `<div class="card fm-q"><div class="fm-n"><span class="fm-pts">${ok ? 1 : 0}/1</span>${i + 1}. ${hl(q.p.replace(/^(PROVA FINAL|PROVA|ESTILO PROVA) · /, ""))}</div>${qimg(q)}
         ${o.op.map((x, j) => `<div class="fm-op ${j === o.r ? "c" : j === k ? "w" : ""}"><span><b>${L[j]})</b> ${esc(x)}${j === o.r ? " ✓" : j === k ? " ✗" : ""}</span></div>`).join("")}
-        <div class="fm-fb"><b>${ok ? "Certo!" : "Resposta correta: " + L[o.r] + ")"}</b> ${esc(q.exp || "")}${q.oc && q.tipo !== "vf" && !ok && k != null && q.oc[o.ord[k]] ? `<br><b>Sobre a sua (${L[k]}):</b> ${esc(q.oc[o.ord[k]])}` : ""}${q.fix && q.tipo === "vf" && !q.r ? `<br><b>Correção:</b> ${esc(q.fix)}` : ""}${q.ref ? `<br><span class="muted">Fonte: ${esc(q.ref)}</span>` : ""}</div></div>`; }).join("")}`;
+        <div class="fm-fb"><b>${ok ? "Certo!" : "Resposta correta: " + L[o.r] + ")"}</b> ${esc(q.exp || "")}${q.oc && q.tipo !== "vf" && !ok && k != null && q.oc[o.ord[k]] ? `<br><b>Sobre a sua (${L[k]}):</b> ${esc(q.oc[o.ord[k]])}` : ""}${q.fix && q.tipo === "vf" && !q.r ? `<br><b>Correção:</b> ${esc(q.fix)}` : ""}${q.ref ? `<br><span class="muted">Fonte: ${esc(q.ref)}</span>` : ""}${qslides(q)}</div></div>`; }).join("")}`;
     window.scrollTo(0, 0);
     $("#fm-again").addEventListener("click", () => renderFormulario(m, body, f.sorteio ? formsDe(m)[0] : f));
     $("#fm-menu").addEventListener("click", () => renderProvaIntro(m, body));
@@ -305,6 +319,11 @@ function renderFormulario(m, body, f) {
   });
 }
 /* ================= Figuras nas questões ================= */
+function qslides(q) {
+  const ls = ((q && q.slides) || []).filter((x) => x && /^img\/[\w.-]+$/.test(x.src));
+  if (!ls.length) return "";
+  return `<div class="qslides"><span class="tag">Slide do instrutor com a regra</span>${ls.map((x) => `<figure class="qfig"><img src="${esc(x.src)}" alt="${esc(x.leg || "Slide")}" loading="lazy" data-zoom="1"><figcaption>${esc(x.leg || "")} · toque para ampliar</figcaption></figure>`).join("")}</div>`;
+}
 function qimg(q) {
   if (!q || !q.img || !/^img\/[\w.-]+$/.test(q.img.src)) return "";
   return `<figure class="qfig"><img src="${esc(q.img.src)}" alt="${esc(q.img.leg || "Figura da questão")}" loading="lazy" data-zoom="1"><figcaption>${esc(q.img.leg || "")} · toque para ampliar</figcaption></figure>`;
@@ -589,6 +608,7 @@ function fbHTML(m, q, v, k, helped) {
   if (q.oc) {
     if (k != null && !ok) h += `<div class="fbsec"><span class="tag">Onde a resposta marcada falha</span><p>${esc(q.oc[k])}</p></div>`;
     h += `<details class="fbsec"${ok ? "" : " open"}><summary>Comentário de cada alternativa</summary><ul class="altc">${v.ord.map((x) => `<li class="${x === v.correct ? "c" : ""}${x === k && !ok ? " w" : ""}"><b>${L(x)})</b> ${esc(v.txt(x))}<span>${esc(q.oc[x])}</span></li>`).join("")}</ul></details>`;
+    h += qslides(q);
   } else if (q.tipo === "vf" && q.fix) {
     h += `<div class="fbsec"><span class="tag">A afirmação corrigida</span><p>${esc(q.fix)}</p></div>`;
   } else if (q.tipo === "mc") {
@@ -677,7 +697,7 @@ function renderCaderno(m, body) {
         <div><b>Sua resposta:</b> ${x.k < 0 ? "em branco" : esc(v.txt(x.k))}</div>
         <div><b>Resposta esperada:</b> ${esc(v.txt(certa))}</div>
         ${q.exp ? `<div><b>Explicação:</b> ${esc(q.exp)}</div>` : ""}
-        ${x.k >= 0 && q.oc ? `<div><b>Por que a sua falha:</b> ${esc(q.oc[x.k])}</div>` : ""}
+        ${x.k >= 0 && q.oc ? `<div><b>Por que a sua falha:</b> ${esc(q.oc[x.k])}</div>` : ""}${qslides(q)}
         <div class="muted small">${a ? "Aula " + a.n + ": " + esc(a.titulo) + " · " : ""}errada ${x.n}x · revisão ${Math.min((x.s || 0) + 1, 3)} de 3 em ${dm(x.d)}${x.d <= today() ? " (hoje)" : ""}</div></div>`; }).join("")}
     <div class="row"><button class="btn primary" id="cad-all">Treinar todas do caderno</button></div>`;
   $("#cad-back").addEventListener("click", () => renderQuizIntro(m, body));
