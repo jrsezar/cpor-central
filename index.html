@@ -5,8 +5,8 @@
 <title>Central de Estudos CPOR</title>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=13">
-<link rel="manifest" href="manifest.webmanifest?v=13">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=14">
+<link rel="manifest" href="manifest.webmanifest?v=14">
 <meta name="apple-mobile-web-app-title" content="CPOR">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -361,6 +361,13 @@ body.na-capa header { display: none; }
 .gate .go { font: inherit; font-weight: 700; font-size: 17px; min-height: 48px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
 .gate .go[disabled] { opacity: .6; cursor: wait; }
 .gate .alt { background: none; border: 0; color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; padding: 8px; min-height: 44px; }
+.pix { border: 2px solid var(--accent); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: var(--surface-2); }
+.pix .valor { font-family: var(--font-display); font-size: 30px; line-height: 1; }
+.pix .chave { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pix code { font-size: 18px; font-weight: 700; letter-spacing: .03em; }
+.pix .b { font: inherit; font-weight: 700; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); cursor: pointer; text-decoration: none; text-align: center; }
+.pix .b.sec { background: none; color: var(--accent-text); }
+.pix ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .gate .msg { border-radius: 10px; padding: 10px 12px; font-size: 15px; }
 .gate .msg.bad { background: var(--bad-bg); color: var(--bad); }
 .gate .msg.ok { background: var(--ok-bg); color: var(--ok); }
@@ -400,18 +407,37 @@ const app = document.getElementById("app");
 const bar = document.getElementById("userbar");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-function telaLogin(msg, tipo) {
+const PIX = { chave: "75998900775", nome: "Junior Sezar", valor: "R$ 9,90", zap: "5575998900775", zapTxt: "(75) 99890-0775" };
+function pixBox(nome, mat) {
+  const txt = "Olá! Segue o comprovante do Pix de " + PIX.valor + " para liberar meu acesso à Central de Estudos CPOR." + (nome ? " Nome: " + nome + "." : "") + (mat ? " Matrícula: " + mat + "." : "");
+  return `<div class="pix"><b>Acesso à Central: pagamento único via Pix</b>
+    <div class="valor">${PIX.valor}</div>
+    <div class="chave">Chave Pix (celular): <code id="pix-chave">${PIX.chave}</code><button type="button" class="b sec" id="pix-copiar">Copiar chave</button></div>
+    <div>Recebedor: <b>${esc(PIX.nome)}</b>. Confira o nome no app do banco antes de pagar.</div>
+    <ol><li>Faça o Pix de ${PIX.valor} para a chave acima.</li><li>Peça o acesso aqui embaixo (nome, matrícula e senha).</li><li>Mande o comprovante no WhatsApp ${PIX.zapTxt}. Assim que for conferido, seu acesso é liberado.</li></ol>
+    <a class="b" href="https://wa.me/${PIX.zap}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener noreferrer">Enviar comprovante no WhatsApp</a></div>`;
+}
+function ligaPix() {
+  const b = document.getElementById("pix-copiar"); if (!b) return;
+  b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(PIX.chave); b.textContent = "Chave copiada"; }
+    catch (x) { const r = document.createRange(); r.selectNode(document.getElementById("pix-chave")); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = "Selecionada: copie"; }
+  });
+}
+function telaLogin(msg, tipo, pix) {
   bar.hidden = true;
   app.innerHTML = `<div class="gate"><form class="card" id="f-login" autocomplete="on">
     <h2>Entrar</h2>
     <p class="note">Acesso restrito aos alunos do CPOR. Entre com a matrícula e a senha que você cadastrou.</p>
     ${msg ? `<div class="msg ${tipo || "bad"}">${esc(msg)}</div>` : ""}
+    ${pix || /aguarda aprova/i.test(msg || "") ? pixBox(pix && pix.nome, pix && pix.mat) : ""}
     <label>Matrícula<input name="matricula" autocomplete="username" inputmode="text" required></label>
     <label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>
     <button class="go" type="submit">Entrar</button>
-    <button class="alt" type="button" id="b-cad">Não tenho cadastro: pedir acesso</button>
+    <button class="alt" type="button" id="b-cad">Novo aluno? Pedir acesso (${PIX.valor} via Pix)</button>
   </form></div>`;
   document.getElementById("b-cad").addEventListener("click", () => telaCadastro());
+  ligaPix();
   document.getElementById("f-login").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target, btn = f.querySelector(".go");
@@ -427,8 +453,9 @@ function telaLogin(msg, tipo) {
 function telaCadastro(msg, tipo) {
   app.innerHTML = `<div class="gate"><form class="card" id="f-cad" autocomplete="on">
     <h2>Pedir acesso</h2>
-    <p class="note">Preencha seus dados. O administrador confere e aprova; depois disso é só entrar.</p>
+    <p class="note">Novos alunos: o acesso custa ${PIX.valor}, pago uma vez por Pix. Depois do comprovante, o administrador aprova e é só entrar.</p>
     ${msg ? `<div class="msg ${tipo || "bad"}">${esc(msg)}</div>` : ""}
+    ${pixBox()}
     <label>Nome completo<input name="nome" autocomplete="name" required minlength="3"></label>
     <label>Matrícula<input name="matricula" autocomplete="username" required></label>
     <label>Senha (mínimo 6 caracteres)<input name="senha" type="password" autocomplete="new-password" required minlength="6"></label>
@@ -437,6 +464,7 @@ function telaCadastro(msg, tipo) {
     <button class="alt" type="button" id="b-volta">Já tenho cadastro: entrar</button>
   </form></div>`;
   document.getElementById("b-volta").addEventListener("click", () => telaLogin());
+  ligaPix();
   document.getElementById("f-cad").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target, btn = f.querySelector(".go");
@@ -445,12 +473,12 @@ function telaCadastro(msg, tipo) {
     try {
       const r = await api("cadastro", { nome: f.nome.value, matricula: f.matricula.value, senha: f.senha.value });
       if (!r.ok) return telaCadastro(r.erro || "Não foi possível cadastrar.");
-      telaLogin(r.msg, "ok");
+      telaLogin("Pedido enviado. Agora mande o comprovante do Pix no WhatsApp para o seu acesso ser liberado.", "ok", { nome: f.nome.value, mat: f.matricula.value });
     } catch (x) { telaCadastro("Sem conexão com o servidor. Tente de novo."); }
   });
 }
 async function decifra(chaveB64) {
-  const buf = await fetch("content.bin?v=13").then((r) => { if (!r.ok) throw new Error("conteúdo"); return r.arrayBuffer(); });
+  const buf = await fetch("content.bin?v=14").then((r) => { if (!r.ok) throw new Error("conteúdo"); return r.arrayBuffer(); });
   const key = await crypto.subtle.importKey("raw", Uint8Array.from(atob(chaveB64), (c) => c.charCodeAt(0)), "AES-GCM", false, ["decrypt"]);
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(buf, 0, 12) }, key, new Uint8Array(buf, 12));
   const txt = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
@@ -463,7 +491,7 @@ async function abrir(r) {
   bar.hidden = false; document.getElementById("sync").hidden = false;
   bar.innerHTML = `<span>Olá, <b>${esc(String(r.nome).split(" ")[0])}</b></span>${r.admin ? `<a href="admin.html">Painel do administrador</a>` : ""}<button type="button" id="b-sair">Sair</button>`;
   document.getElementById("b-sair").addEventListener("click", async () => { try { await api("sair"); } catch (x) {} LS.del("cpor-token"); location.reload(); });
-  const sc = document.createElement("script"); sc.src = "app.js?v=13"; document.body.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "app.js?v=14"; document.body.appendChild(sc);
   const sinal = () => { if (document.visibilityState === "visible") api("sinal").then((j) => { if (j && j.sair) location.reload(); }).catch(() => {}); };
   setInterval(sinal, 60000);
   document.addEventListener("visibilitychange", sinal);
